@@ -10,3 +10,4 @@ Research via GitHub metadata: SocialFrag GPL3, local-shorts-ai license unconfirm
 Toolchain installed. Switched to Rust per request. Tesseract replaces unavailable OCR models. NVENC preferred with software fallback.
 Analysis implemented: streaming 4 Hz motion and audio, adaptive ranking, English OCR on candidate regions, overlap suppression. Real footage calibration pending.
 Rendering implemented: NVENC probe and retry, CPU, music, branding, fades, vertical and 16:9, preview, covers. Synthetic flow test added.
+Native Windows UI built. Session autosave, clip thumbnails, setup probe, watch folder, trim, approval, and hardware polling implemented. Windows testing pending.
