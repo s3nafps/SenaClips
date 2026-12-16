@@ -274,6 +274,20 @@ impl App {
             ui.add(eg::Slider::new(&mut p.threads, 1..=12).text("threads"));
             ui.checkbox(&mut p.pause_games, "Pause for CS2, Siege or PUBG");
         });
+        ui.collapsing("Speech & audio track", |ui| {
+            ui.add(eg::Slider::new(&mut p.track, 0..=7).text("audio stream (0 = first)"));
+            ui.checkbox(&mut p.captions, "Whisper Tiny · SRT + ASS");
+            if p.captions {
+                pick(
+                    ui,
+                    "SPEECH",
+                    &mut p.language,
+                    &["Automatic", "English", "French", "Arabic"],
+                );
+                ui.checkbox(&mut p.burn, "Burn into video");
+                ui.small("Use a voice track. Check for transcription errors before sharing.");
+            }
+        });
         ui.collapsing("Branding & music", |ui| {
             ui.add(eg::TextEdit::singleline(&mut p.brand).hint_text("Watermark · Latin letters"));
             if ui.button("Choose local music").clicked() {
@@ -660,6 +674,7 @@ pub fn run() -> eframe::Result<()> {
         "SenaClips",
         options,
         Box::new(move |cc| {
+            cc.egui_ctx.set_theme(eg::Theme::Dark);
             cc.egui_ctx.set_visuals(eg::Visuals::dark());
             cc.egui_ctx.style_mut(|s| {
                 s.spacing.item_spacing = eg::vec2(9., 9.);

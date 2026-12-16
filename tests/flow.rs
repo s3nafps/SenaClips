@@ -95,3 +95,52 @@ fn notifications() {
     assert_eq!(detect::evidence("sena2", "sena").0, 0);
     assert_eq!(detect::evidence("sena", "other, sena").0, 16);
 }
+#[cfg(windows)]
+#[test]
+fn speech() {
+    let dir = std::env::temp_dir().join(format!("speech-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let f = dir.join("voice.mp4");
+    assert!(command("ffmpeg")
+        .args([
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=black:s=480x270:d=11",
+            "-i"
+        ])
+        .arg(
+            std::env::var("TEST_SPEECH")
+                .expect("Set TEST_SPEECH to the whisper.cpp samples/jfk.wav path")
+        )
+        .arg(&f)
+        .status()
+        .unwrap()
+        .success());
+    let p = Project {
+        captions: true,
+        brand: "Sena".into(),
+        output: dir,
+        files: vec![f.clone()],
+        clips: vec![Clip {
+            file: f,
+            peak: 3.,
+            start: 0.,
+            end: 10.5,
+            duration: 11.,
+            keep: true,
+            score: 0,
+            evidence: String::new(),
+        }],
+        ..Default::default()
+    };
+    let path = render::export(&Job::default(), &p, Some(0)).unwrap();
+    assert!(fs::read_to_string(path.with_file_name("Speech-01.srt"))
+        .unwrap()
+        .to_lowercase()
+        .contains("country"));
+    assert!(path.with_file_name("Speech-01.ass").is_file());
+    assert!(probe(&Job::default(), &path).unwrap().0 > 10.);
+}

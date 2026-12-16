@@ -13,6 +13,7 @@ use std::{
     thread,
     time::Duration,
 };
+pub mod captions;
 pub mod detect;
 pub mod render;
 pub const GAMES: [&str; 11] = [
@@ -48,7 +49,12 @@ pub struct Clip {
     pub keep: bool,
 }
 #[derive(Clone, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Project {
+    pub captions: bool,
+    pub burn: bool,
+    pub language: usize,
+    pub track: u8,
     pub version: u8,
     pub files: Vec<PathBuf>,
     pub clips: Vec<Clip>,
@@ -77,6 +83,10 @@ impl Default for Project {
     fn default() -> Self {
         Self {
             version: 1,
+            captions: false,
+            burn: true,
+            language: 0,
+            track: 0,
             files: vec![],
             clips: vec![],
             game: 0,
@@ -122,6 +132,8 @@ impl Project {
         let p: Self = serde_json::from_slice(&fs::read(path)?)?;
         ensure!(
             p.version == 1
+                && p.language < 4
+                && p.track < 8
                 && p.game < GAMES.len()
                 && p.style < STYLES.len()
                 && p.layout < 3

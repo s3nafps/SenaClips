@@ -113,7 +113,18 @@ fn sample(
     c.arg("-i").arg(file);
     let size = if audio { 8000 / rate } else { 160 * 90 };
     if audio {
-        c.args(["-vn", "-ac", "1", "-ar", "8000", "-f", "u8", "-"]);
+        c.args([
+            "-map",
+            &format!("0:a:{}", p.track),
+            "-vn",
+            "-ac",
+            "1",
+            "-ar",
+            "8000",
+            "-f",
+            "u8",
+            "-",
+        ]);
     } else {
         c.args([
             "-an",

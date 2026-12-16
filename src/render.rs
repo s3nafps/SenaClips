@@ -84,7 +84,15 @@ fn one(
         cmd.args(["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]);
     }
     let mut graph = filters(p, vertical, preview, len);
-    graph += if audio { ";[0:a:0]" } else { ";[1:a:0]" };
+    let work = out.parent().unwrap();
+    if work.join("current.srt").exists() {
+        graph=graph.replace("[v]",",subtitles=current.srt:fontsdir=.:force_style='FontName=DejaVu Sans,FontSize=16,Bold=1,Outline=2,MarginV=38'[v]");
+    }
+    if audio {
+        graph += &format!(";[0:a:{}]", p.track)
+    } else {
+        graph += ";[1:a:0]"
+    }
     graph += "aresample=48000:async=1:first_pts=0,aformat=channel_layouts=stereo,apad";
     if p.style != 5 {
         graph += ",acompressor=threshold=0.18:ratio=2:makeup=1.3,alimiter=limit=0.94";
@@ -97,7 +105,7 @@ fn one(
         );
     }
     graph += "[a]";
-    cmd.current_dir(root()).args([
+    cmd.current_dir(work).args([
         "-filter_complex",
         &graph,
         "-map",
@@ -174,11 +182,16 @@ pub fn export(j: &Job, p: &Project, preview: Option<usize>) -> Result<PathBuf> {
     );
     let dir = base.join(format!("Sena-{stamp}"));
     fs::create_dir(&dir)?;
+    let font = dir.join("font.ttf");
+    if p.captions || !p.brand.is_empty() {
+        fs::copy(root().join("font.ttf"), &font)?;
+    }
     let mut gpu = p.nvenc && encoder(j, p, true);
     let mut list = String::new();
     let mut notes = format!("{} | {} highlights\n", p.player, GAMES[p.game]);
     for (i, c) in clips.iter().enumerate() {
         notes += &format!("{} · {:.1}s · {}\n", i + 1, c.peak, c.evidence);
+        captions::generate(j, p, c, &dir, i + 1)?;
         for vertical in [true, false] {
             if (vertical && !p.vertical) || (!vertical && !p.montage && !p.singles) {
                 continue;
@@ -208,12 +221,15 @@ pub fn export(j: &Job, p: &Project, preview: Option<usize>) -> Result<PathBuf> {
             }
             fs::rename(tmp, &path)?;
             if preview.is_some() {
+                let _ = fs::remove_file(&font);
+                let _ = fs::remove_file(dir.join("current.srt"));
                 return Ok(path);
             }
             if !vertical {
                 list += &format!("file '{name}'\n");
             }
         }
+        let _ = fs::remove_file(dir.join("current.srt"));
         let thumb = dir.join(format!("Cover-{:02}.jpg", i + 1));
         j.run(
             j.ff(p)
@@ -224,6 +240,7 @@ pub fn export(j: &Job, p: &Project, preview: Option<usize>) -> Result<PathBuf> {
             |_| {},
         )?;
     }
+    let _ = fs::remove_file(font);
     if p.montage {
         j.msg("Joining montage");
         fs::write(dir.join("clips.txt"), &list)?;
