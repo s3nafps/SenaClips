@@ -1,0 +1,8 @@
+# SenaClips
+Plan and status (update after each milestone)
+1. Local Electron shell, versioned JSON, Node media worker. FFmpeg handles streaming motion/audio and encoding. Avoid Python deployment and GPU model contention.
+2. Rank peak windows, verify feed text with offline OCR, test synthetic events.
+3. Render review proxies and approved social exports. Build project UI.
+4. Package with NSIS, test media and installer contents. Remaining external tests require Windows and representative recordings.
+
+Research via GitHub metadata: SocialFrag GPL3, local-shorts-ai license unconfirmed. No code copied. OpenCV Apache2, PySceneDetect BSD, Auto-Editor Unlicense cover analysis or cuts but add runtimes. Whisper.cpp and faster-whisper (MIT) need models for speech. ONNX Runtime (MIT) alone supplies no trained detector. No security audit performed.
