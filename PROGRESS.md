@@ -8,3 +8,4 @@ Plan and status (update after each milestone)
 Research via GitHub metadata: SocialFrag GPL3, local-shorts-ai license unconfirmed. No code copied. OpenCV Apache2, PySceneDetect BSD, Auto-Editor Unlicense cover analysis or cuts but add runtimes. Whisper.cpp and faster-whisper (MIT) need models for speech. ONNX Runtime (MIT) alone supplies no trained detector. No security audit performed.
 
 Toolchain installed. Switched to Rust per request. Tesseract replaces unavailable OCR models. NVENC preferred with software fallback.
+Analysis implemented: streaming 4 Hz motion and audio, adaptive ranking, English OCR on candidate regions, overlap suppression. Real footage calibration pending.
