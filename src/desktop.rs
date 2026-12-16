@@ -83,6 +83,7 @@ struct App {
     encoder: String,
     thumbs: Vec<Option<eg::TextureHandle>>,
     images: Receiver<(usize, eg::ColorImage)>,
+    marker: f64,
     last_save: Vec<u8>,
     last_watch: std::time::Instant,
 }
@@ -364,6 +365,18 @@ impl App {
             });
             ui.add_space(28.);
         }
+        let mut mark = None;
+        if !self.p.files.is_empty() {
+            ui.horizontal(|ui| {
+                ui.small("Missed moment?");
+                ui.add(
+                    eg::DragValue::new(&mut self.marker)
+                        .range(0.0..=86400.)
+                        .suffix(" sec"),
+                );
+                ui.small("Choose + beside a recording");
+            });
+        }
         let mut remove = None;
         eg::ScrollArea::vertical()
             .id_salt("sources")
@@ -371,6 +384,9 @@ impl App {
             .show(ui, |ui| {
                 for (i, f) in self.p.files.iter().enumerate() {
                     ui.horizontal(|ui| {
+                        if ui.small_button("+").clicked() {
+                            mark = Some(f.clone());
+                        }
                         if ui.small_button("×").clicked() {
                             remove = Some(i)
                         }
@@ -379,6 +395,25 @@ impl App {
                     });
                 }
             });
+        if let Some(file) = mark {
+            let t = self.marker;
+            self.start(move |j, p| {
+                let (duration, _) = probe(j, &file)?;
+                anyhow::ensure!(t < duration, "Timestamp outside recording");
+                let mut clips = p.clips.clone();
+                clips.push(Clip {
+                    file,
+                    peak: t,
+                    start: (t - p.before).max(0.),
+                    end: (t + p.after).min(duration),
+                    duration,
+                    score: 0,
+                    evidence: "Manual".into(),
+                    keep: true,
+                });
+                Ok(Done::Clips(clips))
+            });
+        }
         if let Some(i) = remove {
             let f = self.p.files.remove(i);
             self.p.clips.retain(|c| c.file != f);
@@ -400,6 +435,14 @@ impl App {
             ui.small("Preview opens in your video player");
         });
         let mut preview = None;
+        let feedback = &mut self.p.feedback;
+        if !feedback.is_empty()
+            && ui
+                .small_button(format!("Reset {} ratings", feedback.len()))
+                .clicked()
+        {
+            feedback.clear();
+        }
         eg::ScrollArea::vertical().id_salt("review").show(ui, |ui| {
             for (i, c) in self.p.clips.iter_mut().enumerate() {
                 ui.push_id(i, |ui| {
@@ -417,6 +460,39 @@ impl App {
                                             ui.colored_label(LIME, format!("{} / 100", c.score));
                                         }
                                         ui.strong(&c.evidence);
+                                        let opts = [
+                                            "Rate",
+                                            "Excellent",
+                                            "Good",
+                                            "Not interesting",
+                                            "False detection",
+                                            "Missing context",
+                                            "Too short",
+                                            "Too long",
+                                        ];
+                                        let mut v = feedback
+                                            .iter()
+                                            .find(|r| r.0 == c.file && r.1 == c.peak)
+                                            .map(|r| r.3 as usize)
+                                            .unwrap_or(0);
+                                        if eg::ComboBox::from_id_salt("rate")
+                                            .width(96.)
+                                            .show_index(ui, &mut v, opts.len(), |n| opts[n])
+                                            .changed()
+                                        {
+                                            feedback.retain(|r| r.0 != c.file || r.1 != c.peak);
+                                            if v > 0 {
+                                                feedback.push((
+                                                    c.file.clone(),
+                                                    c.peak,
+                                                    c.evidence.clone(),
+                                                    v as u8,
+                                                ));
+                                            }
+                                            if v == 3 || v == 4 {
+                                                c.keep = false
+                                            }
+                                        }
                                     });
                                     ui.small(format!(
                                         "{}  ·  {:.1}s",
@@ -658,6 +734,7 @@ pub fn run() -> eframe::Result<()> {
         encoder: "Testing video encoders…".into(),
         thumbs: vec![],
         images: channel().1,
+        marker: 0.,
         last_save: vec![],
         last_watch: std::time::Instant::now(),
     };
@@ -667,6 +744,7 @@ pub fn run() -> eframe::Result<()> {
         viewport: eg::ViewportBuilder::default()
             .with_inner_size([1180., 790.])
             .with_min_inner_size([950., 600.])
+            .with_icon(eframe::icon_data::from_png_bytes(include_bytes!("../icon.png")).unwrap())
             .with_drag_and_drop(true),
         ..Default::default()
     };

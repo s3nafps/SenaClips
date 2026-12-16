@@ -12,3 +12,7 @@ Analysis implemented: streaming 4 Hz motion and audio, adaptive ranking, English
 Rendering implemented: NVENC probe and retry, CPU, music, branding, fades, vertical and 16:9, preview, covers. Synthetic flow test added.
 Native Windows UI built. Session autosave, clip thumbnails, setup probe, watch folder, trim, approval, and hardware polling implemented. Windows testing pending.
 Whisper Tiny bundled. Windows-targeted speech test verified English SRT, ASS and burned captions with branding in Wine. Silent input gated, game sound false speech still possible.
+
+Native shortcut icon and NSIS x64 install/uninstall, portable ZIP, pinned downloads, and cloud bootstrap supplied. Added manual timestamps and project-local feedback, hardware auto-decode with retry and timestamp benchmark. Baseline benchmark on one six-second synthetic recording found the 2.0 s target exactly. No conclusion on gameplay precision or recall is possible from this fixture. The benchmark does not sample peak RAM/VRAM.
+
+Build issues encountered and resolved: added GNU support libraries to the LLVM cross-linker and generated an uninstaller file list before compiling setup. Replaced unavailable OCR model source with Tesseract. The offline speech model matches whisper.cpp's published SHA-1.

@@ -110,6 +110,9 @@ fn sample(
     len: f64,
 ) -> Result<Vec<f64>> {
     let mut c = j.ff(p);
+    if !audio && p.nvenc && cfg!(windows) {
+        c.args(["-hwaccel", "auto"]);
+    }
     c.arg("-i").arg(file);
     let size = if audio { 8000 / rate } else { 160 * 90 };
     if audio {
@@ -189,7 +192,16 @@ pub fn analyze(j: &Job, p: &Project) -> Result<Vec<Clip>> {
     for file in &p.files {
         j.msg(format!("Reading {}", file.display()));
         let (len, audio) = probe(j, file)?;
-        let motion = sample(j, p, file, 4, false, len)?;
+        let motion = match sample(j, p, file, 4, false, len) {
+            Err(_) if p.nvenc && cfg!(windows) => {
+                j.check()?;
+                j.msg("Retrying software decode");
+                let mut cpu = p.clone();
+                cpu.nvenc = false;
+                sample(j, &cpu, file, 4, false, len)?
+            }
+            v => v?,
+        };
         let sound = if audio {
             sample(j, p, file, 4, true, len)?
         } else {
@@ -251,13 +263,14 @@ pub fn analyze(j: &Job, p: &Project) -> Result<Vec<Clip>> {
                     }
                 }
             }
+            let (bonus, offset) = p.adjustment(event);
             candidates.push(Clip {
                 file: file.clone(),
                 duration: len,
                 peak: t,
-                start: (t - p.before).max(0.),
-                end: (t + p.after).min(len),
-                score: (score + extra.0).min(100),
+                start: (t - (p.before + offset).max(0.5)).max(0.),
+                end: (t + (p.after + offset).max(0.5)).min(len),
+                score: (score as i16 + extra.0 as i16 + bonus).clamp(0, 100) as u8,
                 evidence: if extra.0 > 0 {
                     format!("{event} + {}", extra.1)
                 } else {

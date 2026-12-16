@@ -27,3 +27,4 @@ get ggml-tiny.bin be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b
 unzip -jo "$d/whisper.zip" 'Release/whisper-cli.exe' 'Release/whisper.dll' 'Release/ggml*.dll'
 unzip -jo "$d/vc.zip" '*/Scripts/vcomp140.dll'
 cp "$d/ggml-tiny.bin" .
+cp ../../licenses/* .

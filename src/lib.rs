@@ -78,6 +78,7 @@ pub struct Project {
     pub threshold: u8,
     pub watch: Option<PathBuf>,
     pub pause_games: bool,
+    pub feedback: Vec<(PathBuf, f64, String, u8)>,
 }
 impl Default for Project {
     fn default() -> Self {
@@ -112,12 +113,34 @@ impl Default for Project {
             threshold: 24,
             watch: None,
             pause_games: false,
+            feedback: vec![],
         }
     }
 }
 impl Project {
+    pub fn adjustment(&self, event: &str) -> (i16, f64) {
+        let mut weight = 0i16;
+        let mut length = 0.;
+        for (_, _, label, vote) in self.feedback.iter().rev().take(40) {
+            if label.starts_with(event) {
+                weight += match vote {
+                    1 => 3,
+                    2 => 1,
+                    3 => -2,
+                    4 => -4,
+                    _ => 0,
+                };
+            }
+            length += match vote {
+                5 | 6 => 0.5,
+                7 => -0.5,
+                _ => 0.,
+            };
+        }
+        (weight.clamp(-15, 15), f64::clamp(length, -3., 5.))
+    }
     pub fn save(&self, path: &Path) -> Result<()> {
-        let tmp = path.with_extension("sena.tmp");
+        let tmp = path.with_extension(format!("{}.sena.tmp", std::process::id()));
         let mut f = fs::OpenOptions::new()
             .create_new(true)
             .write(true)
@@ -134,6 +157,7 @@ impl Project {
             p.version == 1
                 && p.language < 4
                 && p.track < 8
+                && p.feedback.iter().all(|r| r.3 < 8)
                 && p.game < GAMES.len()
                 && p.style < STYLES.len()
                 && p.layout < 3
@@ -197,7 +221,16 @@ impl Job {
         let mut err = child.stderr.take().unwrap();
         let log = thread::spawn(move || {
             let mut s = Vec::new();
-            let _ = err.read_to_end(&mut s);
+            let mut block = [0; 4096];
+            while let Ok(n) = err.read(&mut block) {
+                if n == 0 {
+                    break;
+                }
+                if s.len() > 16384 {
+                    s.drain(..8192);
+                }
+                s.extend_from_slice(&block[..n]);
+            }
             s
         });
         let mut out = child.stdout.take().unwrap();
