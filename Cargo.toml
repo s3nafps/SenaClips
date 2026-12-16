@@ -9,6 +9,7 @@ anyhow="1"
 libloading="0.8"
 fs2="0.4"
 [target.'cfg(windows)'.dependencies]
+image={version="0.25",default-features=false,features=["jpeg"]}
 eframe={version="0.31",default-features=false,features=["glow","default_fonts"]}
 rfd="0.15"
 [profile.release]
